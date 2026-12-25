@@ -3643,5 +3643,14 @@ setTimeout(() => {
   if(s&&c) s.addEventListener('click',function(){ c.click(); });
 })();
 </script>
+  <script>
+document.querySelectorAll('a[href*="wa.me"][href*="1%2C599"]').forEach(function(a){
+  a.href = "order.html";
+  a.removeAttribute("target");
+  a.textContent = "Order Now";
+});
+var heroBtn = document.querySelector('.hero-actions a[href="order.html"]');
+if (heroBtn) heroBtn.className = "btn-primary";
+</script>
 </body>
 </html>
