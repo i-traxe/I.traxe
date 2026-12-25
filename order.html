@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Order I.TRAXE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#050505;color:#f4efec;font:15px/1.6 system-ui,sans-serif;padding:24px 18px}
+main{max-width:440px;margin:0 auto}
+a{color:#ffb3b8}
+h1{font-size:26px;margin:14px 0}
+input,textarea,.btn{width:100%;font:inherit;border-radius:10px;padding:13px;margin-top:10px}
+input,textarea{background:#171314;border:1px solid #3a2d30;color:inherit;font-size:16px}
+.btn{display:block;border:0;background:#ffb3b8;color:#1a0a0c;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+.sum{border-top:1px solid #3a2d30;border-bottom:1px solid #3a2d30;padding:10px 0;margin-top:16px}
+.sum p{display:flex;justify-content:space-between}
+#qr{background:#fff;padding:16px;width:252px;margin:16px auto;border-radius:12px}
+.c{text-align:center}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">Back to I.TRAXE</a>
+
+<form id="s1">
+  <h1>Delivery details</h1>
+  <input id="name" placeholder="Full name" required>
+  <input id="phone" placeholder="10-digit mobile number" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" required>
+  <input id="email" type="email" placeholder="Email ID" autocomplete="email" required>
+  <textarea id="addr" rows="3" placeholder="Full address with city and state" required></textarea>
+  <input id="pin" placeholder="Pincode" inputmode="numeric" pattern="[1-8][0-9]{5}" maxlength="6" required>
+  <div class="sum">
+    <p><span>I.TRAXE device</span><span>₹1,599</span></p>
+    <p><span>Delivery</span><span id="ship">Enter pincode</span></p>
+    <p><b>Total</b><b id="total">₹1,599 + delivery</b></p>
+  </div>
+  <button class="btn">Continue to payment</button>
+  <p class="c">By ordering you accept our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
+</form>
+
+<section id="s2" class="c" hidden>
+  <h1>Pay <span id="amt"></span></h1>
+  <div id="qr"></div>
+  <p>Scan from another phone, or tap below on this phone.</p>
+  <a class="btn" id="upi">Pay with UPI app</a>
+  <p>UPI ID: <b id="vpa"></b></p>
+  <p>Your UPI app will show the name <b>Shirin Heena</b>.</p>
+  <p>Take a screenshot of the successful payment.</p>
+  <button class="btn" id="paid">I have paid</button>
+</section>
+
+<section id="s3" class="c" hidden>
+  <h1>One last step</h1>
+  <p>Your order is confirmed only after you send us the payment screenshot on WhatsApp and we verify it.</p>
+  <a class="btn" id="wa">Open WhatsApp and attach screenshot</a>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+// ===== YAHAN APNI DETAILS DAAL =====
+var UPI_ID = "heenashirin045@okaxis";
+var UPI_NAME = "Shirin Heena";
+// ===================================
+var PRICE = 1599, WA = "919187647953", total = 0, fee = 0;
+var $ = function(id){ return document.getElementById(id); };
+var rs = function(n){ return "₹" + n.toLocaleString("en-IN"); };
+
+function delivery(p){
+  if (/^(17|18|19|737|744|78|79|68255)/.test(p)) return 400; // E: hills, North-East, islands
+  if (/^560/.test(p)) return 150;                            // A: Bengaluru
+  if (/^(110|121|122|2010|2013|400|411|700|380)/.test(p)) return 250; // C: metros
+  if (/^(5|6[0-4]|6[7-9]|403)/.test(p)) return 200;          // B: South + Goa
+  return 300;                                                // D: rest of India
+}
+
+$("pin").oninput = function(){
+  var ok = /^[1-8]\d{5}$/.test(this.value);
+  fee = ok ? delivery(this.value) : 0;
+  total = PRICE + fee;
+  $("ship").textContent = ok ? rs(fee) : "Enter pincode";
+  $("total").textContent = ok ? rs(total) : rs(PRICE) + " + delivery";
+};
+
+function step(n){
+  [1,2,3].forEach(function(i){ $("s"+i).hidden = i !== n; });
+  window.scrollTo(0,0);
+}
+
+$("s1").onsubmit = function(e){
+  e.preventDefault();
+  if (UPI_ID.indexOf("@") < 0) { alert("Online payment is not set up yet. Please order on WhatsApp: +91 9187647953"); return; }
+  $("pin").oninput();
+  var link = "upi://pay?pa=" + encodeURIComponent(UPI_ID) + "&pn=" + encodeURIComponent(UPI_NAME) +
+             "&am=" + total + "&cu=INR&tn=" + encodeURIComponent("I.TRAXE order");
+  $("amt").textContent = rs(total);
+  $("vpa").textContent = UPI_ID;
+  $("upi").href = link;
+  $("qr").innerHTML = "";
+  if (window.QRCode) new QRCode($("qr"), {text: link, width: 220, height: 220});
+  step(2);
+};
+
+$("paid").onclick = function(){
+  var msg = "Hi I.TRAXE, I have paid for my order.\n" +
+    "Name: " + $("name").value + "\nMobile: " + $("phone").value +
+    "\nEmail: " + $("email").value + "\nAddress: " + $("addr").value + "\nPincode: " + $("pin").value +
+    "\nDevice: " + rs(PRICE) + "\nDelivery: " + rs(fee) + "\nTotal paid: " + rs(total) +
+    "\nI am attaching the payment screenshot.";
+  $("wa").href = "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg);
+  step(3);
+};
+</script>
+</body>
+</html>
